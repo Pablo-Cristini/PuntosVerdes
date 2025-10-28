@@ -1,0 +1,29 @@
+[
+  {
+    "id": 1761171159194,
+    "nombre": "Plástico",
+    "descripcion": "Material derivado del petróleo, utilizado en envases, botellas y envoltorios.",
+    "color": "#4CAF50",
+    "ejemplos": "botellas, tapitas, envoltorios, bidones, envases de limpieza",
+    "creadoPor": "admin@puntosverdes.com",
+    "fecha": "2025-10-22T22:12:39.194Z"
+  },
+  {
+    "id": 1761171159195,
+    "nombre": "Vidrio",
+    "descripcion": "Material inorgánico transparente o traslúcido que puede reciclarse infinitamente.",
+    "color": "#2196F3",
+    "ejemplos": "botellas, frascos, vasos rotos, envases de conservas",
+    "creadoPor": "admin@puntosverdes.com",
+    "fecha": "2025-10-22T22:12:39.194Z"
+  },
+  {
+    "id": 1761171159196,
+    "nombre": "Papel",
+    "descripcion": "Fibra vegetal usada para fabricar hojas, cuadernos y envases; altamente reciclable.",
+    "color": "#FFC107",
+    "ejemplos": "diarios, cuadernos, sobres, folletos, papel de impresión",
+    "creadoPor": "admin@puntosverdes.com",
+    "fecha": "2025-10-22T22:12:39.194Z"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "email": "admin@puntosverdes.com",
+    "password": "admin123",
+    "nombre": "Administrador",
+    "rol": "admin"
+  },
+  {
+    "email": "cliente@puntosverdes.com",
+    "password": "cliente123",
+    "nombre": "Cliente",
+    "rol": "cliente"
+  }
+]

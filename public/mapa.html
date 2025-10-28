@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puntos Verdes - Mapa</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="mapa-styles.css">
+</head>
+
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1>🌿 Puntos Verdes</h1>
+            <div class="user-info">
+                <span id="userName">Usuario</span>
+                <span id="userRole" class="badge"></span>
+                <button id="logoutBtn" class="btn-logout">Cerrar Sesión</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de navegación con tabs -->
+    <div class="tabs-container">
+        <button class="tab-btn active" data-tab="mapa">🗺️ Mapa de Puntos</button>
+        <button class="tab-btn" data-tab="materiales">♻️ Materiales Reciclables</button>
+        <button class="tab-btn" data-tab="reclamos" id="tabReclamos">📝 Reclamos/Sugerencias</button>
+    </div>
+
+    <!-- TAB MAPA -->
+    <div id="tab-mapa" class="tab-content active">
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="🔍 Buscar dirección..." class="search-input">
+            <button class="search-btn">Buscar</button>
+        </div>
+
+        <div class="container">
+            <div class="sidebar" id="sidebar">
+                <h2>Puntos Verdes Registrados</h2>
+                <div id="puntosList"></div>
+
+                <div id="adminPanel" style="display: none;">
+                    <div class="divider"></div>
+                    <h3>Panel de Administrador</h3>
+                    <p class="info-text">Haz clic en el mapa para agregar un nuevo punto verde</p>
+                </div>
+            </div>
+
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB MATERIALES -->
+    <div id="tab-materiales" class="tab-content">
+        <div class="materiales-container">
+            <div class="materiales-header">
+                <h2>♻️ Guía de Materiales Reciclables</h2>
+                <button id="addMaterialBtn" class="btn-add-material" style="display: none;">
+                    ➕ Agregar Material
+                </button>
+            </div>
+            <div id="materialesList" class="materiales-grid"></div>
+        </div>
+    </div>
+
+    <!-- TAB RECLAMOS -->
+    <div id="tab-reclamos" class="tab-content">
+        <div class="reclamos-container">
+            <!-- Vista Cliente: Formulario -->
+            <div id="reclamoFormContainer" class="reclamo-form-section">
+                <div class="form-header">
+                    <h2>📝 Enviar Reclamo o Sugerencia</h2>
+                    <p class="form-description">Comparte tus comentarios, reclamos o sugerencias con nosotros. Nuestro
+                        equipo los revisará a la brevedad.</p>
+                </div>
+                <form id="reclamoForm" class="reclamo-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="reclamoTipo">
+                                <span class="label-icon">📋</span> Tipo de mensaje
+                            </label>
+                            <select id="reclamoTipo" required>
+                                <option value="reclamo">⚠️ Reclamo</option>
+                                <option value="sugerencia">💡 Sugerencia</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="reclamoAsunto">
+                                <span class="label-icon">✏️</span> Título/Asunto
+                            </label>
+                            <input type="text" id="reclamoAsunto" placeholder="Ej: Contenedor roto en Plaza San Martín"
+                                required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="reclamoMensaje">
+                            <span class="label-icon">💬</span> Mensaje detallado
+                        </label>
+                        <textarea id="reclamoMensaje" rows="6"
+                            placeholder="Describe tu reclamo o sugerencia de forma detallada..." required></textarea>
+                    </div>
+                    <div class="form-footer">
+                        <p class="form-note">📧 Recibirás una confirmación al enviar tu mensaje</p>
+                        <button type="submit" class="btn-submit-reclamo">
+                            <span>Enviar Mensaje</span>
+                            <span class="btn-icon">📤</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Vista Admin: Lista de reclamos -->
+            <div id="reclamosListContainer" style="display: none;">
+                <div class="reclamos-header">
+                    <div>
+                        <h2>📋 Gestión de Reclamos y Sugerencias</h2>
+                        <p style="color: #666; margin-top: 5px;">Administra los mensajes recibidos de los usuarios</p>
+                    </div>
+                    <div class="reclamos-stats">
+                        <span class="stat pendientes">
+                            <span>🔴 Pendientes</span>
+                            <strong id="statPendientes">0</strong>
+                        </span>
+                        <span class="stat resueltos">
+                            <span>✅ Resueltos</span>
+                            <strong id="statResueltos">0</strong>
+                        </span>
+                    </div>
+                </div>
+                <div id="reclamosList" class="reclamos-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para agregar punto -->
+    <div id="modalPunto" class="modal">
+        <div class="modal-content modal-large">
+            <h2>Agregar Punto Verde</h2>
+            <form id="puntoForm">
+                <div class="form-group">
+                    <label>Título del punto:</label>
+                    <input type="text" id="titulo" placeholder="Ej: Plaza San Martín" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Descripción:</label>
+                    <textarea id="descripcion" placeholder="Descripción del punto verde" rows="3" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Materiales que se reciclan en este punto:</label>
+                    <div id="materialesCheckboxContainer" class="materiales-checkbox-grid">
+                        <p style="color: #999;">Cargando materiales...</p>
+                    </div>
+                </div>
+
+                <div class="modal-buttons">
+                    <button type="submit" class="btn-primary">Guardar Punto</button>
+                    <button type="button" class="cancel-btn" data-modal="modalPunto">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para editar materiales de un punto -->
+    <div id="modalEditarMateriales" class="modal">
+        <div class="modal-content modal-large">
+            <h2>Editar Materiales del Punto</h2>
+            <h3 id="editPuntoTitulo" style="color: #666; margin-bottom: 20px;"></h3>
+            <div class="form-group">
+                <label>Materiales que se reciclan en este punto:</label>
+                <div id="materialesCheckboxEditContainer" class="materiales-checkbox-grid">
+                    <p style="color: #999;">Cargando materiales...</p>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button id="btnGuardarMateriales" class="btn-primary">Guardar Cambios</button>
+                <button type="button" class="cancel-btn" onclick="cerrarModalEditarMateriales()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para agregar material -->
+    <div id="modalMaterial" class="modal">
+        <div class="modal-content">
+            <h2>Agregar Material Reciclable</h2>
+            <form id="materialForm">
+                <input type="text" id="materialNombre" placeholder="Nombre del material (ej: Plástico)" required>
+                <textarea id="materialDescripcion" placeholder="Descripción del material" rows="2" required></textarea>
+                <input type="text" id="materialEjemplos" placeholder="Ejemplos (ej: Botellas, envases, bolsas)"
+                    required>
+
+                <label for="materialColor">Color de identificación:</label>
+                <select id="materialColor" required>
+                    <option value="#4CAF50">🟢 Verde</option>
+                    <option value="#2196F3">🔵 Azul</option>
+                    <option value="#FFC107">🟡 Amarillo</option>
+                    <option value="#F44336">🔴 Rojo</option>
+                    <option value="#9C27B0">🟣 Púrpura</option>
+                    <option value="#FF9800">🟠 Naranja</option>
+                    <option value="#795548">🟤 Marrón</option>
+                </select>
+
+                <div class="modal-buttons">
+                    <button type="submit" class="btn-primary">Guardar</button>
+                    <button type="button" class="cancel-btn" data-modal="modalMaterial">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let map;
+        let markers = [];
+        let currentUser = null;
+        let tempMarker = null;
+        let selectedLocation = null;
+        let allMateriales = [];
+        let editandoPuntoId = null;
+
+        // Verificar sesión
+        const userData = localStorage.getItem('userData');
+
+        if (!userData || userData === 'undefined') {
+            alert("Debes iniciar sesión primero");
+            window.location.href = 'index.html';
+        } else {
+            try {
+                currentUser = JSON.parse(userData);
+
+                document.getElementById('userName').textContent = currentUser.nombre || currentUser.email;
+                const roleSpan = document.getElementById('userRole');
+                roleSpan.textContent = currentUser.rol === 'admin' ? 'Administrador' : 'Cliente';
+                roleSpan.className = currentUser.rol === 'admin' ? 'badge admin' : 'badge cliente';
+
+                if (currentUser.rol === 'admin') {
+                    document.getElementById('adminPanel').style.display = 'block';
+                    document.getElementById('addMaterialBtn').style.display = 'inline-block';
+                    document.getElementById('reclamoFormContainer').style.display = 'none';
+                    document.getElementById('reclamosListContainer').style.display = 'block';
+                    document.getElementById('tabReclamos').innerHTML = '📋 Gestión de Reclamos';
+                }
+            } catch (error) {
+                console.error("Error al parsear userData:", error);
+                alert("Error en la sesión. Por favor inicia sesión nuevamente.");
+                localStorage.removeItem('userData');
+                window.location.href = 'index.html';
+            }
+        }
+
+        // Cerrar sesión
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('userData');
+            window.location.href = 'index.html';
+        });
+
+        // Sistema de Tabs
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabName = btn.dataset.tab;
+
+                tabBtns.forEach(b => b.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+
+                btn.classList.add('active');
+                document.getElementById(`tab-${tabName}`).classList.add('active');
+
+                if (tabName === 'materiales') {
+                    cargarMateriales();
+                } else if (tabName === 'reclamos') {
+                    cargarReclamos();
+                }
+            });
+        });
+
+        // Buscador (sin funcionalidad real)
+        document.querySelector('.search-btn').addEventListener('click', () => {
+            const search = document.getElementById('searchInput').value;
+            if (search.trim()) {
+                alert('🔍 Funcionalidad de búsqueda en desarrollo...\nBuscando: ' + search);
+            }
+        });
+
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.querySelector('.search-btn').click();
+            }
+        });
+
+        // Inicializar mapa con Leaflet
+        function initMap() {
+            map = L.map('map').setView([-38.0055, -57.5426], 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            if (currentUser.rol === 'admin') {
+                map.on('click', function (e) {
+                    showModal(e.latlng);
+                });
+            }
+
+            cargarMaterialesGlobal();
+            cargarPuntos();
+        }
+
+        // Cargar materiales globales
+        async function cargarMaterialesGlobal() {
+            try {
+                const res = await fetch('/materiales');
+                const data = await res.json();
+
+                if (data.success) {
+                    allMateriales = data.materiales;
+                }
+            } catch (error) {
+                console.error('Error al cargar materiales:', error);
+            }
+        }
+
+        // Cargar puntos del servidor
+        async function cargarPuntos() {
+            try {
+                const res = await fetch('/puntos');
+                const data = await res.json();
+
+                if (data.success) {
+                    mostrarPuntos(data.puntos);
+                }
+            } catch (error) {
+                console.error('Error al cargar puntos:', error);
+            }
+        }
+
+        // Mostrar puntos en el mapa
+        function mostrarPuntos(puntos) {
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+
+            const lista = document.getElementById('puntosList');
+            lista.innerHTML = '';
+
+            const greenIcon = L.icon({
+                iconUrl: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAiIGhlaWdodD0iNDUiIHZpZXdCb3g9IjAgMCAzMCA0NSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMTUgMEMxMC4wMjk0IDAgNiA0LjAyOTQgNiA5QzYgMTUuNzUgMTUgMzAgMTUgMzBDMTUgMzAgMjQgMTUuNzUgMjQgOUMyNCA0LjAyOTQgMTkuOTcwNiAwIDE1IDBaIiBmaWxsPSIjMzRhODUzIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiIvPjxjaXJjbGUgY3g9IjE1IiBjeT0iOSIgcj0iNCIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==',
+                iconSize: [30, 45],
+                iconAnchor: [15, 45],
+                popupAnchor: [0, -45]
+            });
+
+            puntos.forEach(punto => {
+                const marker = L.marker([punto.lat, punto.lng], {
+                    icon: greenIcon,
+                    title: punto.titulo
+                }).addTo(map);
+
+                // Construir lista de materiales
+                let materialesHTML = '';
+                if (punto.materiales && punto.materiales.length > 0) {
+                    materialesHTML = '<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #ddd;">';
+                    materialesHTML += '<strong style="color: #2d5e4f;">♻️ Materiales aceptados:</strong><br>';
+                    materialesHTML += '<div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px;">';
+                    punto.materiales.forEach(matId => {
+                        const material = allMateriales.find(m => m.id === matId);
+                        if (material) {
+                            materialesHTML += `<span style="background: ${material.color}; color: white; padding: 3px 8px; border-radius: 12px; font-size: 0.85em;">${material.nombre}</span>`;
+                        }
+                    });
+                    materialesHTML += '</div></div>';
+                }
+
+                let popupContent = `
+                    <div style="padding: 5px; min-width: 250px;">
+                        <h3 style="margin: 0 0 8px 0; color: #2d5e4f;">${punto.titulo}</h3>
+                        <p style="margin: 0 0 10px 0;">${punto.descripcion}</p>
+                        ${materialesHTML}
+                `;
+
+                if (currentUser.rol === 'admin') {
+                    popupContent += `
+                        <div style="margin-top: 15px; display: flex; gap: 8px;">
+                            <button onclick="abrirEditarMateriales(${punto.id})" 
+                                style="flex: 1; padding: 8px 12px; background: #17a2b8; 
+                                color: white; border: none; border-radius: 5px; 
+                                cursor: pointer; font-weight: 600;">
+                                ♻️ Editar Materiales
+                            </button>
+                            <button onclick="eliminarPunto(${punto.id})" 
+                                style="padding: 8px 12px; background: #dc3545; 
+                                color: white; border: none; border-radius: 5px; 
+                                cursor: pointer; font-weight: 600;">
+                                🗑️
+                            </button>
+                        </div>
+                    `;
+                }
+
+                popupContent += `</div>`;
+
+                marker.bindPopup(popupContent);
+                markers.push(marker);
+
+                const item = document.createElement('div');
+                item.className = 'punto-item';
+
+                let materialesListHTML = '';
+                if (punto.materiales && punto.materiales.length > 0) {
+                    materialesListHTML = '<div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px;">';
+                    punto.materiales.forEach(matId => {
+                        const material = allMateriales.find(m => m.id === matId);
+                        if (material) {
+                            materialesListHTML += `<span style="background: ${material.color}; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.75em;">${material.nombre}</span>`;
+                        }
+                    });
+                    materialesListHTML += '</div>';
+                }
+
+                item.innerHTML = `
+                    <strong>${punto.titulo}</strong>
+                    <p>${punto.descripcion}</p>
+                    ${materialesListHTML}
+                `;
+                item.addEventListener('click', () => {
+                    map.setView([punto.lat, punto.lng], 16);
+                    marker.openPopup();
+                });
+                lista.appendChild(item);
+            });
+
+            if (puntos.length === 0) {
+                lista.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">No hay puntos registrados aún</p>';
+            }
+        }
+
+        // Mostrar modal para agregar punto
+        function showModal(latlng) {
+            selectedLocation = latlng;
+            cargarMaterialesEnCheckbox('materialesCheckboxContainer');
+            document.getElementById('modalPunto').style.display = 'flex';
+
+            if (tempMarker) map.removeLayer(tempMarker);
+
+            const yellowIcon = L.icon({
+                iconUrl: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAiIGhlaWdodD0iNDUiIHZpZXdCb3g9IjAgMCAzMCA0NSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMTUgMEMxMC4wMjk0IDAgNiA0LjAyOTQgNiA5QzYgMTUuNzUgMTUgMzAgMTUgMzBDMTUgMzAgMjQgMTUuNzUgMjQgOUMyNCA0LjAyOTQgMTkuOTcwNiAwIDE1IDBaIiBmaWxsPSIjZmJiYzA0IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiIvPjxjaXJjbGUgY3g9IjE1IiBjeT0iOSIgcj0iNCIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==',
+                iconSize: [30, 45],
+                iconAnchor: [15, 45]
+            });
+
+            tempMarker = L.marker(latlng, { icon: yellowIcon }).addTo(map);
+        }
+
+        // Cargar materiales en checkbox
+        function cargarMaterialesEnCheckbox(containerId, selectedMateriales = []) {
+            const container = document.getElementById(containerId);
+
+            if (allMateriales.length === 0) {
+                container.innerHTML = '<p style="color: #999;">No hay materiales creados. <br>Crea materiales primero en la pestaña "Materiales Reciclables".</p>';
+                return;
+            }
+
+            container.innerHTML = '';
+            allMateriales.forEach(material => {
+                const checkbox = document.createElement('div');
+                checkbox.className = 'material-checkbox-item';
+                checkbox.innerHTML = `
+                    <input type="checkbox" 
+                           id="mat_${material.id}_${containerId}" 
+                           value="${material.id}"
+                           ${selectedMateriales.includes(material.id) ? 'checked' : ''}>
+                    <label for="mat_${material.id}_${containerId}" style="border-left-color: ${material.color};">
+                        <span class="material-color" style="background: ${material.color};"></span>
+                        <span>${material.nombre}</span>
+                    </label>
+                `;
+                container.appendChild(checkbox);
+            });
+        }
+
+        // Cerrar modales
+        document.querySelectorAll('.cancel-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const modalId = e.target.dataset.modal;
+                document.getElementById(modalId).style.display = 'none';
+                document.querySelector(`#${modalId} form`).reset();
+
+                if (modalId === 'modalPunto' && tempMarker) {
+                    map.removeLayer(tempMarker);
+                    tempMarker = null;
+                }
+            });
+        });
+
+        // Guardar punto
+        document.getElementById('puntoForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const titulo = document.getElementById('titulo').value;
+            const descripcion = document.getElementById('descripcion').value;
+
+            // Obtener materiales seleccionados
+            const checkboxes = document.querySelectorAll('#materialesCheckboxContainer input[type="checkbox"]:checked');
+            const materiales = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+            try {
+                const res = await fetch('/puntos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        lat: selectedLocation.lat,
+                        lng: selectedLocation.lng,
+                        titulo,
+                        descripcion,
+                        materiales,
+                        userEmail: currentUser.email
+                    })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    document.getElementById('modalPunto').style.display = 'none';
+                    document.getElementById('puntoForm').reset();
+                    if (tempMarker) {
+                        map.removeLayer(tempMarker);
+                        tempMarker = null;
+                    }
+                    await cargarMaterialesGlobal();
+                    cargarPuntos();
+                    alert('✅ Punto agregado correctamente');
+                } else {
+                    alert(data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al guardar el punto');
+            }
+        });
+
+        // Eliminar punto
+        async function eliminarPunto(id) {
+            if (!confirm('¿Estás seguro de eliminar este punto?')) return;
+
+            try {
+                const res = await fetch(`/puntos/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userEmail: currentUser.email })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    cargarPuntos();
+                    alert('✅ Punto eliminado correctamente');
+                } else {
+                    alert(data.message);
+                }
+            } catch (error) {
+                alert('Error al eliminar el punto');
+            }
+        }
+
+        window.eliminarPunto = eliminarPunto;
+
+        // Abrir modal para editar materiales
+        async function abrirEditarMateriales(puntoId) {
+            editandoPuntoId = puntoId;
+
+            try {
+                const res = await fetch('/puntos');
+                const data = await res.json();
+
+                if (data.success) {
+                    const punto = data.puntos.find(p => p.id === puntoId);
+                    if (punto) {
+                        document.getElementById('editPuntoTitulo').textContent = punto.titulo;
+                        cargarMaterialesEnCheckbox('materialesCheckboxEditContainer', punto.materiales || []);
+                        document.getElementById('modalEditarMateriales').style.display = 'flex';
+                    }
+                }
+            } catch (error) {
+                alert('Error al cargar el punto');
+            }
+        }
+
+        // Guardar materiales editados
+        document.getElementById('btnGuardarMateriales').addEventListener('click', async () => {
+            const checkboxes = document.querySelectorAll('#materialesCheckboxEditContainer input[type="checkbox"]:checked');
+            const materiales = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+            try {
+                const res = await fetch(`/puntos/${editandoPuntoId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        materiales,
+                        userEmail: currentUser.email
+                    })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    cerrarModalEditarMateriales();
+                    await cargarMaterialesGlobal();
+                    cargarPuntos();
+                    alert('✅ Materiales actualizados correctamente');
+                } else {
+                    alert(data.message);
+                }
+            } catch (error) {
+                alert('Error al actualizar materiales');
+            }
+        });
+
+        function cerrarModalEditarMateriales() {
+            document.getElementById('modalEditarMateriales').style.display = 'none';
+            editandoPuntoId = null;
+        }
+
+        window.abrirEditarMateriales = abrirEditarMateriales;
+        window.cerrarModalEditarMateriales = cerrarModalEditarMateriales;
+
+        // ============ MATERIALES RECICLABLES ============
+
+        // Cargar materiales
+        async function cargarMateriales() {
+            try {
+                const res = await fetch('/materiales');
+                const data = await res.json();
+
+                if (data.success) {
+                    mostrarMateriales(data.materiales);
+                }
+            } catch (error) {
+                console.error('Error al cargar materiales:', error);
+            }
+        }
+
+        // Mostrar materiales
+        function mostrarMateriales(materiales) {
+            const lista = document.getElementById('materialesList');
+            lista.innerHTML = '';
+
+            if (materiales.length === 0) {
+                lista.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #999; padding: 40px;">No hay materiales registrados aún</p>';
+                return;
+            }
+
+            materiales.forEach(material => {
+                const card = document.createElement('div');
+                card.className = 'material-card';
+                card.style.borderLeftColor = material.color;
+
+                card.innerHTML = `
+                    <div class="material-header" style="background: ${material.color}20;">
+                        <h3 style="color: ${material.color};">${material.nombre}</h3>
+                        ${currentUser.rol === 'admin' ?
+                        `<button onclick="eliminarMaterial(${material.id})" class="btn-delete-material">🗑️</button>`
+                        : ''}
+                    </div>
+                    <div class="material-body">
+                        <p class="material-descripcion">${material.descripcion}</p>
+                        <div class="material-ejemplos">
+                            <strong>Ejemplos:</strong>
+                            <p>${material.ejemplos}</p>
+                        </div>
+                    </div>
+                `;
+
+                lista.appendChild(card);
+            });
+        }
+
+        // Abrir modal de material
+        document.getElementById('addMaterialBtn').addEventListener('click', () => {
+            document.getElementById('modalMaterial').style.display = 'flex';
+        });
+
+        // Guardar material
+        document.getElementById('materialForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const nombre = document.getElementById('materialNombre').value;
+            const descripcion = document.getElementById('materialDescripcion').value;
+            const ejemplos = document.getElementById('materialEjemplos').value;
+            const color = document.getElementById('materialColor').value;
+
+            try {
+                const res = await fetch('/materiales', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nombre,
+                        descripcion,
+                        ejemplos,
+                        color,
+                        userEmail: currentUser.email
+                    })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    document.getElementById('modalMaterial').style.display = 'none';
+                    document.getElementById('materialForm').reset();
+                    cargarMateriales();
+                    alert('✅ Material agregado correctamente');
+                } else {
+                    alert(data.message);
+                }
+            } catch (error) {
+                alert('Error al guardar el material');
+            }
+        });
+
+        // Eliminar material
+        async function eliminarMaterial(id) {
+            if (!confirm('¿Estás seguro de eliminar este material?')) return;
+
+            try {
+                const res = await fetch(`/materiales/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userEmail: currentUser.email })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    cargarMateriales();
+                    alert('✅ Material eliminado correctamente');
+                } else {
+                    alert(data.message);
+                }
+            } catch (error) {
+                alert('Error al eliminar el material');
+            }
+        }
+
+        window.eliminarMaterial = eliminarMaterial;
+
+        // ============ RECLAMOS/SUGERENCIAS ============
+
+        // Enviar reclamo
+        document.getElementById('reclamoForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const tipo = document.getElementById('reclamoTipo').value;
+            const asunto = document.getElementById('reclamoAsunto').value;
+            const mensaje = document.getElementById('reclamoMensaje').value;
+
+            console.log('Enviando reclamo:', { tipo, asunto, mensaje });
+
+            try {
+                const res = await fetch('/reclamos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        tipo,
+                        asunto,
+                        mensaje,
+                        userEmail: currentUser.email,
+                        userName: currentUser.nombre
+                    })
+                });
+
+                const data = await res.json();
+                console.log('Respuesta del servidor:', data);
+
+                if (data.success) {
+                    document.getElementById('reclamoForm').reset();
+                    alert('✅ ' + data.message);
+                } else {
+                    alert('❌ ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error completo:', error);
+                alert('Error al enviar el reclamo. Verifica la consola del navegador y del servidor.');
+            }
+        });
+
+        // Cargar reclamos
+        async function cargarReclamos() {
+            try {
+                const res = await fetch('/reclamos');
+                const data = await res.json();
+
+                if (data.success) {
+                    if (currentUser.rol === 'admin') {
+                        mostrarReclamosAdmin(data.reclamos);
+                    }
+                }
+            } catch (error) {
+                console.error('Error al cargar reclamos:', error);
+            }
+        }
+
+        // Mostrar reclamos (solo admin)
+        function mostrarReclamosAdmin(reclamos) {
+            const lista = document.getElementById('reclamosList');
+            lista.innerHTML = '';
+
+            const pendientes = reclamos.filter(r => r.estado === 'pendiente').length;
+            const resueltos = reclamos.filter(r => r.estado === 'resuelto').length;
+
+            document.getElementById('statPendientes').textContent = pendientes;
+            document.getElementById('statResueltos').textContent = resueltos;
+
+            if (reclamos.length === 0) {
+                lista.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">No hay reclamos registrados</p>';
+                return;
+            }
+
+            // Ordenar: pendientes primero
+            reclamos.sort((a, b) => {
+                if (a.estado === 'pendiente' && b.estado !== 'pendiente') return -1;
+                if (a.estado !== 'pendiente' && b.estado === 'pendiente') return 1;
+                return new Date(b.fecha) - new Date(a.fecha);
+            });
+
+            reclamos.forEach(reclamo => {
+                const card = document.createElement('div');
+                card.className = `reclamo-card ${reclamo.estado}`;
+
+                const fecha = new Date(reclamo.fecha).toLocaleString('es-AR');
+                const tipoBadge = reclamo.tipo === 'reclamo' ? '⚠️ Reclamo' : '💡 Sugerencia';
+
+                card.innerHTML = `
+                    <div class="reclamo-header">
+                        <div>
+                            <span class="tipo-badge ${reclamo.tipo}">${tipoBadge}</span>
+                            <h3>${reclamo.asunto}</h3>
+                            <p class="reclamo-meta">De: ${reclamo.userName} (${reclamo.userEmail})</p>
+                            <p class="reclamo-fecha">${fecha}</p>
+                        </div>
+                        <div class="reclamo-actions">
+                            ${reclamo.estado === 'pendiente' ?
+                        `<button onclick="cambiarEstadoReclamo(${reclamo.id}, 'resuelto')" class="btn-resolver">
+                                    ✓ Marcar Resuelto
+                                </button>` :
+                        `<button onclick="cambiarEstadoReclamo(${reclamo.id}, 'pendiente')" class="btn-reabrir">
+                                    ↻ Reabrir
+                                </button>`
+                    }
+                            <button onclick="eliminarReclamo(${reclamo.id})" class="btn-delete-small">🗑️</button>
+                        </div>
+                    </div>
+                    <div class="reclamo-body">
+                        <p>${reclamo.mensaje}</p>
+                    </div>
+                    <div class="reclamo-estado ${reclamo.estado}">
+                        ${reclamo.estado === 'pendiente' ? '🔴 Pendiente' : '✅ Resuelto'}
+                    </div>
+                `;
+
+                lista.appendChild(card);
+            });
+        }
+
+        // Cambiar estado de reclamo
+        async function cambiarEstadoReclamo(id, nuevoEstado) {
+            try {
+                const res = await fetch(`/reclamos/${id}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        estado: nuevoEstado,
+                        userEmail: currentUser.email
+                    })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    cargarReclamos();
+                } else {
+                    alert(data.message);
+                }
+            } catch (error) {
+                alert('Error al cambiar el estado');
+            }
+        }
+
+        // Eliminar reclamo
+        async function eliminarReclamo(id) {
+            if (!confirm('¿Estás seguro de eliminar este reclamo?')) return;
+
+            try {
+                const res = await fetch(`/reclamos/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userEmail: currentUser.email })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    cargarReclamos();
+                } else {
+                    alert(data.message);
+                }
+            } catch (error) {
+                alert('Error al eliminar el reclamo');
+            }
+        }
+
+        window.cambiarEstadoReclamo = cambiarEstadoReclamo;
+        window.eliminarReclamo = eliminarReclamo;
+
+        // Inicializar cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', initMap);
+    </script>
+</body>
+
+</html>

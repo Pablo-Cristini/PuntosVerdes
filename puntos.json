@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1761082324816,
+    "lat": -38.024735008220205,
+    "lng": -57.577304916899756,
+    "titulo": "puntoverde1",
+    "descripcion": "puntoverde",
+    "creadoPor": "admin@puntosverdes.com",
+    "fecha": "2025-10-21T21:32:04.816Z"
+  },
+  {
+    "id": 1761678401404,
+    "lat": -38.01370983652971,
+    "lng": -57.56889643268329,
+    "titulo": "nuevoPuntoVerde",
+    "descripcion": "aa",
+    "creadoPor": "admin@puntosverdes.com",
+    "fecha": "2025-10-28T19:06:41.404Z"
+  }
+]
