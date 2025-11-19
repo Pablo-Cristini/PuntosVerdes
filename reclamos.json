@@ -8,5 +8,15 @@
     "userName": "Cliente",
     "estado": "pendiente",
     "fecha": "2025-10-28T19:24:34.648Z"
+  },
+  {
+    "id": 1761777297613,
+    "tipo": "sugerencia",
+    "asunto": "Universidad Nacional",
+    "mensaje": "Estaria bueno que se puedan llevar ecoBotellas",
+    "userEmail": "cliente@puntosverdes.com",
+    "userName": "Cliente",
+    "estado": "pendiente",
+    "fecha": "2025-10-29T22:34:57.613Z"
   }
 ]

@@ -168,6 +168,8 @@ app.get("/puntos", (req, res) => {
     res.json({ success: true, puntos });
 });
 
+// Responsabilidad Unico
+
 app.post("/puntos", (req, res) => {
     const { lat, lng, titulo, descripcion, materiales, userEmail } = req.body;
 

@@ -10,5 +10,17 @@
     "password": "cliente123",
     "nombre": "Cliente",
     "rol": "cliente"
+  },
+  {
+    "email": "cliente2@gmail.com",
+    "password": "cliente2",
+    "nombre": "cliente2",
+    "rol": "cliente"
+  },
+  {
+    "email": "juan@mail.com",
+    "password": "123",
+    "nombre": "juan",
+    "rol": "cliente"
   }
 ]
